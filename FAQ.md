@@ -1,5 +1,3 @@
-# Frequently Asked Questions
-
 ### 1. Why do \<T\>LAPACK make a distinction between matrices and vectors?
 
 When an routine in \<T\>LAPACK receives a matrix `A`, the routine will:
