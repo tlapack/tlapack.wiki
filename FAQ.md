@@ -69,3 +69,7 @@ auto v  = mdspan< float, std::dextents<2> >( ... );
 // and here you call <T>LAPACK the same way.
 std::cout << asum( v ) << std::cout;
 ```
+
+### 3. What is a data type in \<T\>LAPACK?
+
+A data type is any type (or class) that implements a subset of the mathematical operations, `+, -, *, /, sqrt`. All routines from \<T\>LAPACK work with floating-point types, and most of them also accept complex types with floating-point entries. Multiprecision types are also accepted in \<T\>LAPACK, although one should take special care with routines using scaling factors. The routines recurring to scaling, frequently use the constants defined on https://github.com/tlapack/tlapack/blob/master/include/blas/constants.hpp. Some routines in \<T\>LAPACK work with integer types, especially the ones that only use `+, -, *`.
