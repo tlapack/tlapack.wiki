@@ -9,4 +9,4 @@ Welcome to the tlapack wiki! \<T\>LAPACK (Template Linear Algebra Package) is a 
 You will find information about the design of the software, [Known Issues](Known-Issues.md) and [Frequently Asked Questions](FAQ.md). For examples of usage see the standalone [examples](https://github.com/tlapack/tlapack/tree/master/examples). If you want to contribute to \<T\>LAPACK, or are one of our developers, see the [contributing guidelines](https://github.com/tlapack/tlapack/tree/master/CONTRIBUTING.md). If you found a bug or want to propose an improvement, please help us by opening an [issue](https://github.com/tlapack/tlapack/issues) or a [pull request](https://github.com/tlapack/tlapack/pulls). If you have any questions, comments, or suggestions we would like to hear from you. You are always welcome to open a [discussion](https://github.com/tlapack/tlapack/discussions), or send us a message at one of the following e-mails:
 
 Weslley Pereira weslley.pereira@ucdenver.edu
-Julien Langou   langou@ucdenver.edu
+Julien Langou   julien.langou@ucdenver.edu
