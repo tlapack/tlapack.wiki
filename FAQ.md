@@ -71,3 +71,14 @@ std::cout << asum( v ) << std::cout;
 ### 3. What is a data type in \<T\>LAPACK?
 
 A data type `T` is any type or class that implements the mathematical operations `+, -, *, /, sqrt` and, for non-complex types, has an implementation of the `std::numeric_limits<T>`. All routines from \<T\>LAPACK work with floating-point types, and most of them also accept complex types with floating-point entries. Multiprecision types are also accepted in \<T\>LAPACK provided they implement `std::numeric_limits<T>`. The latter is used in the functions from https://github.com/tlapack/tlapack/blob/master/include/blas/constants.hpp, which appear in routines recurring to scaling. Some routines in \<T\>LAPACK work with integer types, especially the ones that only use `+, -, *`. The continuous testing framework guarantees the accuracy of \<T\>LAPACK routines for single and double floating-point types, complex types with single and double entries. The testing framework also verifies that the multiprecision type GNU MPFR works on \<T\>LAPACK.
+
+### 4. Can I call `tlapack::scal( 2.0, tlapack::slice(v, pair(0,n)) )`?
+
+No, because the second argument in `tlapack::scal` is a non-const reference (lvalue) and `tlapack::slice(v, pair(0,n))` returns a temporary object (rvalue). The compiler will give you an error like "cannot bind non-const lvalue reference of type X to an rvalue of type Y". The solution is to use
+
+```c++
+auto s = tlapack::slice(v, pair(0,n));
+tlapack::scal( 2.0, s );
+```
+
+However, we can definitely call `tlapack::asum( tlapack::slice(v, pair(0,n)) )` since the second argument in `tlapack::asum` is a const reference which can be bound to a temporary object.
