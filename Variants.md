@@ -1,10 +1,10 @@
 # About the variants
 
-Some routines in \<T\>LAPACK have variants. Look for instance at the routines for a Cholesky decomposition. We have the following variants:
+Some routines in \<T\>LAPACK have variants. Look for instance at the routines for a Cholesky decomposition. We currently have the following variants:
 * `potrf_blocked` - computes the Cholesky decomposition using a blocked algorithm.
 * `potrf2` - computes the Cholesky decomposition using a recursive algorithm.
 
-Each variant is a separate function. The function `potrf` is the common interface that receives a optional parameter of type `PotrfVariant` which is an enum class with the following values:
+All variants have the same interface. (Some differences can be "hidden" in the `opts` parameter.) Each variant is a separate function. The function `potrf` is the common interface that receives an optional parameter of type `PotrfVariant` which is an enum class with the following values:
 * `PotrfVariant::Blocked` - calls `potrf_blocked`.
 * `PotrfVariant::Recursive` - calls `potrf2`.
 The same pattern should be applied to all routines that have variants.
@@ -13,7 +13,7 @@ The same pattern should be applied to all routines that have variants.
 
 ## Left-looking, Right-looking, Crout, etc.
 
-There is a collection of variants to perform an LU, QR, Cholesky factorization. You might have heard of names such as left-looking, right-looking, Crout, Doolittle, bordered, etc. All these variants are loop rearrangements and can be performed by a compiler. The left-looking variant is better in term of I/O, performs (in general) half less I/O than the right variant, and it performs the minimum amount of ``write`` (most of the I/O are ``read``). The right-looking variant exhibits great parallelism in the trailing matrix update phase. It is a great option on a multicore system with a multithreaded BLAS. The bordered variant of Cholesky ``breaks the fastest`` (in the least amount of FLOPS) if the matrix is not SPD, so it is a good method to determine whether a matrix is SPD or not.
+There is a collection of variants to perform an LU, QR, Cholesky factorization, etc. You might have heard of names such as left-looking, right-looking, Crout, Doolittle, bordered, etc. All these variants are loop rearrangements from each other. A compiler should be able to perform loop transformation to go from variant to the another. The left-looking variant is better in term of I/O, performs (in general) half less I/O than the right variant, and it performs the minimum amount of ``write`` (most of the I/O are ``read``). The right-looking variant exhibits great parallelism in the trailing matrix update phase. It is a great option on a multicore system with a multithreaded BLAS. The bordered variant of Cholesky ``breaks the fastest`` (in the least amount of FLOPS) if the matrix is not SPD, so it is a good method to determine whether a matrix is SPD or not.
 
 ## Mathematical Variants
 
