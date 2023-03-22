@@ -1,3 +1,5 @@
+Some items in this FAQ may (and should) be moved to other sections of the documentation.
+
 ### 1. Why do \<T\>LAPACK make a distinction between matrices and vectors?
 
 When an routine in \<T\>LAPACK receives a matrix `A`, the routine will:
@@ -82,3 +84,31 @@ tlapack::scal( 2.0, s );
 ```
 
 However, we can definitely call `tlapack::asum( tlapack::slice(v, pair(0,n)) )` since the second argument in `tlapack::asum` is a const reference which can be bound to a temporary object.
+
+### 5. Why do we need to explicitly write `tlapack::swap` and `tlapack::abs`?
+
+Short answer: `tlapack::swap` has the same interface as `std::swap`. This means that by using a implicit `swap` inside a `tlapack` namespace you are either calling `tlapack::swap` or provoke a compilation error (ADL error). This avoids unexpected behavior. The same applies to `tlapack::abs`.
+
+It is worth mentioning that, although they have the same name, `std::swap` and `tlapack::swap` do different things.
+
+- `std::swap` takes 2 objects of the same type T and swaps either (1) their values, if T is a basic type; or (2) all their attributes, if T is a class.
+
+- `tlapack::swap` takes 2 vectors of types `vectorX_t` and `vectorY_t` and swaps their entries.
+
+Use `tlapack::swap` whenever you want to swap the entries between two vectors.
+
+Currently, `std::swap` is only used in \<T\>LAPACK to avoid a code like 
+```c++
+// Swaps a and b. Equivalent to std::swap(a,b)
+T aux = a;
+a = b;
+b = aux;
+```
+
+### 6. Does `auto B = A;` lead to a deep copy of A in B?
+
+It depends on the type of `A`. One should avoid this construct. Instead, use
+1. `auto& B = A;` if `B` is a reference of `A`, or
+2. `lacpy(dense,A,B)` if the matrix `B` has the same entries of `A`.
+
+Matrix classes like `Eigen::Matrix` and `std::vector` own their data. Therefore, `auto B = A;` will lead to a deep copy of `A` in `B`. In contrast, `std::mdspan` and `tlapack::legacyMatrix` do not own their data, which means that `auto B = A;` leads to a shallow copy where the data pointers of `A` and `B` will point to the same position in memory.

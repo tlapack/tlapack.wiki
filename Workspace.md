@@ -17,8 +17,14 @@ This design was meant to cover all possibilities of workspaces in LAPACK. In fac
    b. `((n <= 1) || (m == 0)) && (ldim == m)`.
 This is mainly to ease the check for a contiguous workspace. Observe that we do not assume that `ldim > 0` when m is 0.
 
-2. The function `Workspace Workspace::extract( size_t m, size_t n )` returns a workspace that is obtained by removing `m*n` bytes from the current one. If the starting workspace is not contiguous, then we require `this->m == m || this->n == n`. This is required to prevent bad partitioning by the algorithms using this functionality.
-<!-- TODO: Updated the text above if we accept #184 -->
+2. The function `Workspace Workspace::extract( size_t m, size_t n )` returns a workspace that is obtained by removing `m*n` bytes from the current one. If the starting workspace is not contiguous, then we require that one of the following is true:
+     
+        this->m == m * n && this->n >= 1
+        this->m == m     && this->n >= n
+        this->n == n     && this->m >= m
+        this->n == m * n && this->m >= 1
+        
+    This requirement prevents bad partitioning by the algorithms using this functionality. 
 
 # Creating matrices and vectors from workspaces
 
