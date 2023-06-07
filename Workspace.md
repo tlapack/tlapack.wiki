@@ -42,27 +42,28 @@ Analogously, the interface of the functor should provide `Create<matrix_t>( (std
 Since workspace is optional in \<T\>LAPACK, we provide queries for obtaining the workspace sizes for external allocation. We expect users query before allocating the workspace outside \<T\>LAPACK, as opposed to assuming the workspace size. Otherwise, let \<T\>LAPACK allocate the workspace for you. This helps user code to be always up-to-date with \<T\>LAPACK implementations. The common way to pass pre-allocated workspace to routines in \<T\>LAPACK is to use `workspace_opts_t<>` as we show below.
 
 ## Workspace queries
-<!-- TODO: Update the text above depending on #188 -->
 
 Let us look at an example
 
 ```c++
 template <class matrix_t, class vector_t>
-inline constexpr void geqr2_worksize(const matrix_t& A,
-                                     const vector_t& tau,
-                                     workinfo_t& workinfo,
-                                     const workspace_opts_t<>& opts = {})
+inline constexpr workinfo_t geqr2_worksize(const matrix_t& A,
+                                           const vector_t& tau,
+                                           const workspace_opts_t<>& opts = {})
 {
     using idx_t = size_type<matrix_t>;
 
     // constants
     const idx_t n = ncols(A);
+    const idx_t n = ncols(A);
 
-    if (n > 1) {
+    if (n > 1 && m > 1) {
         auto C = cols(A, range<idx_t>{1, n});
-        larf_worksize(left_side, forward, columnwise_storage, col(A, 0), tau[0],
-                      C, workinfo, opts);
+        return larf_worksize(left_side, forward, columnwise_storage, col(A, 0),
+                             tau[0], C, opts);
     }
+
+    return workinfo_t{};
 }
 
 template <class matrix_t, class vector_t>
@@ -70,7 +71,7 @@ int geqr2(matrix_t& A, vector_t& tau, const workspace_opts_t<>& opts = {})
 { ... }
 ```
 
-- The interface of the query mimics the interface of the original function. The difference is that the query returns `void` and has an output-only entry `workinfo_t& workinfo`. The structure `workinfo_t` holds information on workspace size, for contiguous workspaces, and the number of rows and columns, for non-contiguous workspaces. It also dictates the rule to compare two workspace sizes and find the minimal workspace configuration that contains both. Look at the documentation of `workinfo_t` for more details.
+- The interface of the query mimics the interface of the original function. The difference is that the query returns a `workinfo_t` that holds the required workspace number of rows and columns. It also dictates the rule to compare two workspace sizes and find the minimal workspace configuration that contains both. Look at the documentation of `workinfo_t` for more details.
 
 - Simple queries should be `inline constexpr` to allow for better optimization by the compiler. This could be especially useful for recursive routines, where there will be multiple calls for those routines.
 
@@ -78,7 +79,7 @@ int geqr2(matrix_t& A, vector_t& tau, const workspace_opts_t<>& opts = {})
 
 - Workspace queries should call other workspace queries depending on the internal calls of each algorithm. In the example above, the workspace query for `geqr2` calls the workspace query for `larf`. This is to avoid repetition of logic.
 
-- A workspace query should use constant references instead of non-const references in the interface. In the example above, `matrix_t& A` was transformed into `const matrix_t& A`. The objective would be to prohibit the query to modify inputs by mistake.
+- A workspace query should use constant references instead of non-const references in the interface. In the example above, `matrix_t& A` was transformed into `const matrix_t& A`. The objective is to prohibit the query to modify inputs by mistake.
 
 - The workspace sizes may depend on the size of arrays, and/or other sizes passed as optional arguments. If a given vector inside a routine does not depend on the sizes of the inputs, one should consider using static memory allocation in such a routine. For example, some auxiliary routines for eigenvalue solvers use vectors of size `3`. Those shouldn't be taken from a workspace, but instead should be allocated statically inside such routines. See `tlapack::move_bulge` for an example.
 
@@ -103,8 +104,7 @@ int geqr2(matrix_t& A, vector_t& tau, const workspace_opts_t<>& opts = {})
     // Allocates workspace
     vectorOfBytes localworkdata;
     Workspace work = [&]() {
-        workinfo_t workinfo;
-        geqr2_worksize(A, tau, workinfo, opts);
+        workinfo_t workinfo = geqr2_worksize(A, tau, opts);
         return alloc_workspace(localworkdata, workinfo, opts.work);
     }();
 
@@ -135,8 +135,7 @@ The lambda function we see inside `geqr2` is actually repeated throughout the wh
     // Allocates workspace
     vectorOfBytes localworkdata;
     Workspace work = [&]() {
-        workinfo_t workinfo;
-        foo_worksize( foo_args , workinfo, opts);
+        workinfo_t workinfo = foo_worksize(foo_args, opts);
         return alloc_workspace(localworkdata, workinfo, opts.work);
     }();
 ```
