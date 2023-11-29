@@ -2,14 +2,14 @@ Some items in this FAQ may (and should) be moved to other sections of the docume
 
 ### 1. Why do \<T\>LAPACK make a distinction between matrices and vectors?
 
-When an routine in \<T\>LAPACK receives a matrix `A`, the routine will:
+When an routine in \<T\>LAPACK receives a matrix `A`, the routine may, among others things,
 
 - access the data through `A(i,j)`.
 - have layout, write and read policies.
 - implement block operations: `slice`, `rows`, `row`, `cols`, `col`, `diag`.
 - implement functions: `nrows`, `ncols`.
 
-When an routine in \<T\>LAPACK receives a vector `v`, the routine will:
+When an routine in \<T\>LAPACK receives a vector `v`, the routine may, among others things,
 
 - access the data through `v[i]`.
 - implement the block operation: `slice`.
@@ -17,28 +17,26 @@ When an routine in \<T\>LAPACK receives a vector `v`, the routine will:
 
 **Can a matrix `A` be used as a vector in a given \<T\>LAPACK algorithm?**
 
-Yes, provided the \<T\>LAPACK abstract matrix:
-
-- defines access the data through `A[i]`.
-- implement the block operation: subvector.
-- implement the function: size.
+Yes, provided the plugin for the type of `A` defines such abstraction.
 
 **Can a vector be used as a matrix?**
 
-Yes, and the answer is analogous, but now we need to add the functionality of matrices in the \<T\>LAPACK abstract vector.
+Yes, and the answer is analogous.
 
 Moreover,
 
-1. the distinction between matrices and vectors allows us to use `std::vector` and `std::array` as vectors in \<T\>LAPACK. They can never be used as matrices since those classes do not implement access receiving 2 indexes.
-2. Another example is for the support of `kokkos::mdspan`. Their matrices (arrays with 2 extents) only implement access receiving 2 indexes. Their vectors (arrays with 1 extent) only implement access receiving 1 index. So, the vector in `kokkos::mdspan` is another example that cannot be treated as a matrix.
+1. The distinction between matrices and vectors allows us to use `std::vector` and `std::array` as vectors in \<T\>LAPACK. They cannot be used as matrices since those classes do not implement access operator receiving 2 indexes.
+2. Another example is for the support of `mdspan`. Their matrices (arrays with 2 extents) only implement access receiving 2 indexes. Their vectors (arrays with 1 extent) only implement access receiving 1 index. So, the vector in `mdspan` is another example that cannot be treated as a matrix.
 
-There is currently a PR dedicated to improve how \<T\>LAPACK works with matrices and vectors: https://github.com/tlapack/tlapack/pull/32
+**Why don't we call everything a matrix?**
+
+One of the reasons is that it is good to offer support to `std::vector` and `std::array` as vectors in \<T\>LAPACK. Another reason is that, on the algorithm implementation side, a function expecting a vector in the shape of a matric would need to use either `V(0,i)` or `V(i,0)` to access the vector elements. This is not intuitive and may lead to bugs.
 
 ### 2. Why do we use parenthesis for matrix access `A(i,j)` and brackets for vector access `v[i]` ?
 
-The `operator[]` is the standard way to access one-dimensional arrays in C++. For instance, `std::vector`, `std::array` and `std::span` use it. Up to C++20, the `operator[]` only accepts a single integer and `A[i,j] = A[j]`. The latter is due to the operator comma `operator,`, which returns the second argument. This said, the only possible way to define matrix access using `operator[]` is to call it twice as in `A[i][j]`. This kind of access is undesired because there is no guarantee the data stored in A will be aligned in memory. Because of this difficulty of using `operator[]` for multidimensional arrays, packages like `kokkos::mdspan`, `Eigen` and SLATE define the access using the parenthesis operator, i.e., use `A(i,j)`. Starting on C++20, the `operator[]` will accept multi-indexes. Moreover, the standard committee decided for the adoption of `operator[]` for all data accesses on STD types.
+The `operator[]` is the standard way to access one-dimensional arrays in C++. For instance, `std::vector`, `std::array` and `std::span` use it. Up to C++20, the `operator[]` only accepts a single integer and `A[i,j] = A[j]`. The latter is due to the operator comma `operator,`, which returns the second argument. This said, the only possible way to define matrix access using `operator[]` is to call it twice as in `A[i][j]`. This kind of access is undesired because there is no guarantee the data stored in A will be aligned in memory. Because of this difficulty of using `operator[]` for multidimensional arrays, packages like `mdspan`, `Eigen` and SLATE define the access using the parenthesis operator, i.e., use `A(i,j)`. Starting on C++23, the `operator[]` will accept multi-indexes. Moreover, the standard committee decided for the adoption of `operator[]` for all data accesses on STD types.
 
-The current design of \<T\>LAPACK targets C++14 as it is already adopted on many compilers (See: [https://en.cppreference.com/w/cpp/compiler_support](https://en.cppreference.com/w/cpp/compiler_support)). For this reason, we are not allowed to use `A[i,j]` for matrix access and opt, as many other packages, to use `A(i,j)`. Since we want to support STD one-dimensional arrays, \<T\>LAPACK uses `v[i]` for vector access. This kind of access is also adopted on `kokkos::mdspan`, `Eigen` and SLATE for one-dimensional arrays. This is the initial design, and can be modified in the future.
+The current design of \<T\>LAPACK targets C++17 and C++20 as it is already adopted on many compilers (See: [https://en.cppreference.com/w/cpp/compiler_support](https://en.cppreference.com/w/cpp/compiler_support)). For this reason, we are not allowed to use `A[i,j]` for matrix access and opt, as many other packages, to use `A(i,j)`. Since we want to support STD one-dimensional arrays, \<T\>LAPACK uses `v[i]` for vector access. This kind of access is also adopted on `mdspan`, `Eigen` and SLATE for one-dimensional arrays. This is the initial design, and can be modified in the future.
 
 **How do we plan to support C++23 ?**
 
@@ -72,7 +70,7 @@ std::cout << asum( v ) << std::cout;
 
 ### 3. What is a data type in \<T\>LAPACK?
 
-A data type `T` is any type or class that implements the mathematical operations `+, -, *, /, sqrt` and, for non-complex types, has an implementation of the `std::numeric_limits<T>`. All routines from \<T\>LAPACK work with floating-point types, and most of them also accept complex types with floating-point entries. Multiprecision types are also accepted in \<T\>LAPACK provided they implement `std::numeric_limits<T>`. The latter is used in the functions from https://github.com/tlapack/tlapack/blob/master/include/blas/constants.hpp, which appear in routines recurring to scaling. Some routines in \<T\>LAPACK work with integer types, especially the ones that only use `+, -, *`. The continuous testing framework guarantees the accuracy of \<T\>LAPACK routines for single and double floating-point types, complex types with single and double entries. The testing framework also verifies that the multiprecision type GNU MPFR works on \<T\>LAPACK.
+See a more complete explanation in the [Concepts](Concepts.md) page.
 
 ### 4. Can I call `tlapack::scal( 2.0, tlapack::slice(v, pair(0,n)) )`?
 

@@ -91,6 +91,37 @@ int geqr2(matrix_t& A, vector_t& tau, const workspace_opts_t<>& opts = {})
 
 3. Every routine `foo` that allocates workspace should call `foo_worksize` internally. This helps to test the workspace allocation and avoids repetition of logic.
 
+## `workspace_opts_t`
+
+```c++
+/**
+ * @brief Options structure with a Workspace attribute
+ *
+ * @tparam work_t Give specialized data type to the workspaces.
+ *      Behavior defined by each implementation using this option.
+ */
+template <class... work_t>
+struct workspace_opts_t {
+    Workspace work;  ///< Workspace object
+
+    // Constructors:
+
+    inline constexpr workspace_opts_t(Workspace&& w = {}) : work(w) {}
+
+    inline constexpr workspace_opts_t(const Workspace& w) : work(w) {}
+
+    template <class matrix_t>
+    inline constexpr workspace_opts_t(const matrix_t& A)
+        : work(legacy_matrix(A))
+    {}
+};
+```
+
+`workspace_opts_t` is used in routines that needs workspace to execute. This is a variadic template class, and each routine may use a different set of template parameters. Those types are used to inform specific data formats for which the workspace should be mapped to. The functionality we have in mind is:
+1. `workspace_opts_t<>` is used whenever the types of the objects created from a workspace should be deduced by the types of the arguments of the routine.
+2. `workspace_opts_t< work_t >` is used whenever the object created from a workspace should have type `work_t`. The type is still deduced by the types of the arguments of the routine if `work_t = void`.
+3. `workspace_opts_t< work_t... >` is used whenever a routine needs to create multiple objects for a single given Workspace, and those objects have classes provided by the user.
+
 # Workspace allocation inside \<T\>LAPACK routines
 
 Routines in \<T\>LAPACK should allocate space all at once, instead of letting multiple internal calls do that. Let us look at an example:
